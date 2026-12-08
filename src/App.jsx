@@ -1,99 +1,111 @@
-import { useEffect, useRef } from 'react'
-import gsap from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Toaster } from 'react-hot-toast'
-
-import { useLenis } from './hooks/useLenis'
-import { useScrollSkew } from './hooks/useScrollSkew'
-import Cursor from './components/Cursor'
+import { useLenis, getLenis } from './hooks/useLenis'
+import { initialTheme, applyTheme, switchTheme } from './lib/theme'
+import World from './components/World'
+import Scene, { STATIONS, KEYFRAMES } from './components/Scene'
+import Intro from './components/Intro'
 import Navbar from './components/Navbar'
-import Hero from './components/Hero'
-import About from './components/About'
-import Skills from './components/Skills'
-import Projects from './components/Projects'
-import Certifications from './components/Certifications'
-import Contact from './components/Contact'
-import Footer from './components/Footer'
-import ScrollProgress from './components/ScrollProgress'
 
-gsap.registerPlugin(ScrollTrigger)
+// three.js is loaded separately so the intro can start before it arrives
+const Stage3D = lazy(() => import('./components/Stage3D'))
+
+const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export default function App() {
-  useLenis()
-  const wipeRef = useRef(null)
-  const skewRef = useRef(null)
-  const isReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const [theme, setTheme] = useState(initialTheme)
+  const [introDone, setIntroDone] = useState(reduced)
+  const [revealed, setRevealed] = useState(reduced)
+  const [assemble, setAssemble] = useState(reduced)
+  const [active, setActive] = useState('home')
+  const heroTitleRef = useRef(null)
+  const hudLabel = useRef(null)
+  const hudBar = useRef(null)
+  const hudZ = useRef(null)
+  const flat = reduced
 
-  // Apply Locomotive-style scroll skewing
-  if (!isReducedMotion) {
-    useScrollSkew(skewRef, 2.5, 0.08)
+  useLenis(!flat)
+
+  useEffect(() => { applyTheme(theme) }, [theme])
+
+  // lock scrolling while the intro plays
+  useEffect(() => {
+    if (introDone) { getLenis()?.start(); document.documentElement.style.overflow = ''; return }
+    window.scrollTo(0, 0)
+    document.documentElement.style.overflow = 'hidden'
+    getLenis()?.stop()
+  }, [introDone])
+
+  const onReveal = useCallback(() => {
+    setRevealed(true)
+    setTimeout(() => setAssemble(true), 350)
+  }, [])
+
+  const toggleTheme = (el) => {
+    const next = theme === 'dark' ? 'light' : 'dark'
+    switchTheme(next, el).then(() => setTheme(next))
   }
 
-  // Gold wipe overlay on initial load
-  useEffect(() => {
-    if (isReducedMotion) {
-      if (wipeRef.current) wipeRef.current.style.display = 'none'
-      return
-    }
-    const ctx = gsap.context(() => {
-      gsap.to(wipeRef.current, {
-        scaleX: 0,
-        duration: 0.6,
-        ease: 'expo.inOut',
-        delay: 0.1,
-        transformOrigin: 'right',
-        onComplete: () => {
-          if (wipeRef.current) wipeRef.current.style.display = 'none'
-        },
-      })
-    })
-    return () => ctx.revert()
+  const scrollTo = useCallback((id) => {
+    if (flat) { document.getElementById(id)?.scrollIntoView({ behavior: 'auto' }); return }
+    const s = STATIONS.find((x) => x.id === id)
+    if (!s) return
+    const y = (s.u + (id === 'home' ? 0 : 0.15)) * innerHeight
+    const lenis = getLenis()
+    if (lenis) lenis.scrollTo(y, { duration: Math.min(4, 1.2 + Math.abs(y - scrollY) / innerHeight * 0.25) })
+    else window.scrollTo(0, y)
+  }, [flat])
+
+  const lastActive = useRef('home')
+  const onFrame = useCallback((u, cam) => {
+    let cur = STATIONS[0]
+    for (const s of STATIONS) if (u >= s.u - 0.5) cur = s
+    if (cur.id !== lastActive.current) { lastActive.current = cur.id; setActive(cur.id) }
+    const total = KEYFRAMES[KEYFRAMES.length - 1].u
+    if (hudBar.current) hudBar.current.style.transform = `scaleX(${Math.min(1, u / total)})`
+    if (hudLabel.current) hudLabel.current.textContent = cur.label
+    if (hudZ.current) hudZ.current.textContent = `z ${Math.round(cam.z)}`
   }, [])
 
   return (
     <>
-      {/* Gold wipe intro overlay */}
-      <div ref={wipeRef} className="wipe-overlay" aria-hidden="true" />
+      <a href="#contact" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[90] btn" onClick={(e) => { e.preventDefault(); scrollTo('contact') }}>
+        Skip to contact
+      </a>
 
-      {/* Noise grain */}
-      <div className="noise-overlay" aria-hidden="true" />
+      {!introDone && (
+        <Intro heroTitleRef={heroTitleRef} onReveal={onReveal} onDone={() => setIntroDone(true)} />
+      )}
 
-      {/* Scroll progress bar */}
-      <ScrollProgress />
+      <Navbar theme={theme} onToggleTheme={toggleTheme} active={active} revealed={revealed} scrollTo={scrollTo} />
 
-      {/* Toast notifications */}
+      <main>
+        <World keyframes={KEYFRAMES} flat={flat} onFrame={onFrame} backdrop={<Suspense fallback={null}><Stage3D /></Suspense>}>
+          <Scene heroTitleRef={heroTitleRef} revealed={revealed} titleShown={introDone} assemble={assemble} flat={flat} scrollTo={scrollTo} />
+        </World>
+      </main>
+
+      {!flat && (
+        <div className="hud transition-opacity duration-700" style={{ opacity: introDone ? 1 : 0 }} aria-hidden="true">
+          <span ref={hudLabel}>Home</span>
+          <span className="hud-bar"><i ref={hudBar} style={{ transform: 'scaleX(0)' }} /></span>
+          <span ref={hudZ}>z 0</span>
+        </div>
+      )}
+
       <Toaster
         position="bottom-right"
         toastOptions={{
           style: {
-            background: '#161616',
-            color: '#F5F5F0',
-            border: '1px solid #C9A84C',
-            fontFamily: 'JetBrains Mono, monospace',
-            fontSize: '0.78rem',
-            borderRadius: '6px',
+            background: 'var(--panel-solid)',
+            color: 'var(--fg)',
+            border: '1px solid var(--line-2)',
+            fontFamily: 'var(--font-body)',
+            fontSize: '14px',
+            borderRadius: '999px',
           },
-          iconTheme: { primary: '#C9A84C', secondary: '#0a0a0a' },
         }}
       />
-
-      {/* Custom cursor */}
-      <Cursor />
-
-      {/* Navigation */}
-      <Navbar />
-
-      {/* Main content */}
-      <main ref={skewRef} style={{ willChange: 'transform' }}>
-        <Hero />
-        <About />
-        <Skills />
-        <Projects />
-        <Certifications />
-        <Contact />
-      </main>
-
-      <Footer />
     </>
   )
 }
