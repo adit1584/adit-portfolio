@@ -3,19 +3,37 @@
 // Source: Resume + GitHub (github.com/adit1584)
 // ============================================================
 
+export const profile = {
+  name: 'Adit Kolhe',
+  role: 'Full Stack',
+  roleAccent: 'Developer',
+  role2: 'Hackathon',
+  role2Accent: 'Builder',
+  location: 'Bhopal, MP · India',
+  status: 'Open to jobs & internships',
+  bio: [
+    "I'm Adit Kolhe, a Computer Science (Data Science) student at LNCT Bhopal, graduating in July 2027.",
+    'I build across the full stack, from React interfaces and Node or FastAPI backends to the ML pipelines behind them. Right now I am going deep on the MERN stack and DSA.',
+  ],
+  education: [
+    { title: 'B.Tech CSE, Data Science specialisation', sub: 'Lakshmi Narain College of Technology, Bhopal · Graduating Jul 2027' },
+    { title: 'Higher Secondary, PCM + PE', sub: 'St. Joseph Co-Ed Senior Secondary School, Bhopal · Apr 2023' },
+  ],
+  stats: [
+    { value: '13+', label: 'Repositories' },
+    { value: '5+', label: 'Certifications' },
+    { value: '9', label: 'Projects built' },
+  ],
+}
+
+export const achievements = [
+  { big: 'Finalist', title: 'TIT Srijan National Level Hackathon 2026', detail: 'Built SherySense AI, an AI-powered developer tool, and reached the national finals.' },
+  { big: '40%', title: 'User engagement uplift', detail: 'Metrops, an AI-based train management system built for Smart India Hackathon 2025.' },
+  { big: '92%', title: 'Forecasting accuracy', detail: 'Stock Price Analyzer, an ML system trained on historical market data.' },
+  { big: 'GDG', title: 'GDG Bhopal Vibe Coding Event', detail: 'Built AI Cricket Coach, with batting analysis and personalised training.' },
+]
+
 export const projects = [
-  {
-    id: 1,
-    title: 'Metrops',
-    subtitle: 'TIT Srijan National Hackathon 2026',
-    description:
-      'AI-based train management system with a responsive, real-time UI. Focused on seamless navigation, performance optimisation, and intuitive UX — built as a national-level hackathon submission.',
-    achievement: '↑ 40% User Engagement',
-    tech: ['React.js', 'JavaScript', 'CSS', 'HTML'],
-    tags: ['Hackathon', 'AI', 'React'],
-    github: 'https://github.com/adit1584',
-    featured: true,
-  },
   {
     id: 2,
     title: 'SherySense AI',
@@ -27,6 +45,30 @@ export const projects = [
     tags: ['Hackathon', 'AI', 'React'],
     github: 'https://github.com/LAB-102-Tit-Srijan/LAB-102-DevForge',
     featured: false,
+  },
+  {
+    id: 9,
+    title: 'CyberSentinel',
+    subtitle: 'Agentic security monitoring',
+    description:
+      'An evidence-grounded security monitoring and investigation system. It collects security events, flags suspicious activity with fixed detection rules, groups it into incidents, and has AI agents investigate each one. Every claim is checked against stored evidence, and response actions need an analyst’s approval.',
+    achievement: null,
+    tech: ['React.js', 'Node.js', 'MongoDB', 'AI agents', 'Docker'],
+    tags: ['AI', 'Security', 'Full stack'],
+    github: 'https://github.com/adit1584/cybersentinel',
+    featured: false,
+  },
+  {
+    id: 1,
+    title: 'Metrops',
+    subtitle: 'Smart India Hackathon 2025',
+    description:
+      'AI-based train management system with a responsive, real-time UI. Focused on seamless navigation, performance optimisation, and intuitive UX — built as a national-level hackathon submission.',
+    achievement: '↑ 40% User Engagement',
+    tech: ['React.js', 'JavaScript', 'CSS', 'HTML'],
+    tags: ['Hackathon', 'AI', 'React'],
+    github: 'https://github.com/adit1584',
+    featured: true,
   },
   {
     id: 3,

@@ -1,41 +1,17 @@
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import Lenis from 'lenis'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import gsap from 'gsap'
 
-gsap.registerPlugin(ScrollTrigger)
+let instance = null
+export const getLenis = () => instance
 
-/**
- * useLenis — initialises Lenis smooth scroll and wires it to GSAP ScrollTrigger
- */
-export function useLenis() {
-  const lenisRef = useRef(null)
-
+export function useLenis(enabled = true) {
   useEffect(() => {
-    const lenis = new Lenis({
-      lerp: 0.08,
-      smoothWheel: true,
-      syncTouch: false,
-    })
-
-    lenisRef.current = lenis
-
-    // Wire Lenis scroll events to ScrollTrigger
-    lenis.on('scroll', ScrollTrigger.update)
-
-    // Add Lenis to GSAP ticker
-    gsap.ticker.add((time) => {
-      lenis.raf(time * 1000)
-    })
-
-    gsap.ticker.lagSmoothing(0)
-
-    return () => {
-      lenis.destroy()
-      lenisRef.current = null
-      gsap.ticker.remove((time) => lenis.raf(time * 1000))
-    }
-  }, [])
-
-  return lenisRef
+    if (!enabled) return
+    const lenis = new Lenis({ lerp: 0.075, smoothWheel: true, wheelMultiplier: 0.9 })
+    instance = lenis
+    let raf = 0
+    const loop = (t) => { lenis.raf(t); raf = requestAnimationFrame(loop) }
+    raf = requestAnimationFrame(loop)
+    return () => { cancelAnimationFrame(raf); lenis.destroy(); instance = null }
+  }, [enabled])
 }
